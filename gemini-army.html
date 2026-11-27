@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جيش Gemini — فريق وكلاء يبني تطبيقات</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121a22; --panel2:#0e141b; --line:#1f2c36;
+    --text:#e8f0f2; --muted:#9fb3bd; --accent:#22c55e; --accent-dim:#16a34a;
+    --blue:#38bdf8; --amber:#f59e0b; --pink:#e879f9; --lime:#a3e635; --red:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+  header{padding:16px 16px 8px;text-align:center;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#101922,#0b0f14)}
+  .title{font-size:26px;font-weight:800;color:var(--accent);text-shadow:0 0 18px rgba(34,197,94,.45)}
+  .subtitle{color:var(--muted);font-size:14px;margin-top:2px}
+  .header-actions{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  .status{padding:8px 14px;font-size:13px;text-align:center;border-bottom:1px solid var(--line);background:var(--panel2);color:var(--muted)}
+  .status b{color:var(--accent)}
+  main{max-width:900px;margin:0 auto;padding:12px 12px 40px}
+  section{margin-top:14px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  h2{margin:0 0 10px;font-size:17px}
+  /* chat */
+  #chat{display:flex;flex-direction:column;gap:10px;min-height:120px}
+  .msg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .msg-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .avatar{font-size:22px}
+  .agent-name{font-weight:700}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--muted);background:var(--panel2)}
+  .badge.model{color:var(--blue);border-color:#164e63}
+  .badge.provider{color:var(--accent);border-color:#14532d}
+  .msg-body{white-space:pre-wrap;word-break:break-word;font-size:15px}
+  .msg-body pre{background:#0a0e12;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;direction:ltr;text-align:left;font-size:12px;max-height:300px}
+  details{margin-top:8px}
+  details summary{cursor:pointer;color:var(--blue);font-size:13px}
+  .handoff{text-align:center;color:var(--muted);font-size:13px;padding:2px 0}
+  .handoff span{border:1px dashed var(--line);border-radius:20px;padding:3px 12px;display:inline-block}
+  .sys{text-align:center;color:var(--muted);font-size:13px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px}
+  .sys.err{color:var(--red);border-color:#7f1d1d}
+  .sys.ok{color:var(--accent)}
+  #typing{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;padding:6px 4px}
+  .dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin:0 2px;animation:blink 1.2s infinite}
+  .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+  /* progress */
+  .progress-wrap{height:8px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:4px 0 6px}
+  #progressBar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent-dim),var(--accent));transition:width .4s}
+  #progressLabel{font-size:13px;color:var(--muted);text-align:center}
+  /* input */
+  #promptInput{width:100%;min-height:76px;resize:vertical;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;font-family:inherit}
+  #promptInput:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 16px;font-size:15px;cursor:pointer;font-family:inherit}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#04120a;font-weight:700}
+  .btn.primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn.ghost{color:var(--muted)}
+  /* preview */
+  #preview{width:100%;height:62vh;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:10px}
+  .preview-empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px}
+  /* projects */
+  #projectsList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  #projectsList li{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+  #projectsList .pname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #projectsList .pdate{color:var(--muted);font-size:12px}
+  .mini{padding:5px 10px;font-size:13px;border-radius:8px}
+  /* settings */
+  label{display:block;font-size:14px;margin-top:10px}
+  input[type=password],input[type=text]{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:4px;font-size:15px;font-family:inherit;direction:ltr;text-align:left}
+  .hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+  .hint a{color:var(--blue)}
+  .agents-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .agent-card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+  .agent-card b{display:block}
+  .agent-card span{color:var(--muted);font-size:12px}
+  @media (max-width:560px){.agents-legend{grid-template-columns:1fr}.title{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">⚔️ جيش Gemini</div>
+  <div class="subtitle">فريق من 5 وكلاء ذكاء اصطناعي يبني تطبيقك كاملًا من جملة واحدة</div>
+  <div class="header-actions">
+    <button id="settingsToggle" class="btn ghost">⚙️ الإعدادات</button>
+    <button id="newBtn" class="btn ghost">🆕 مشروع جديد</button>
+  </div>
+</header>
+<div id="statusBar" class="status"></div>
+
+<main>
+  <section class="panel" id="settingsPanel" hidden>
+    <h2>⚙️ الإعدادات</h2>
+    <label>مفتاح Gemini API (مجاني من Google AI Studio)
+      <input type="password" id="geminiKeyInput" placeholder="AIza..." autocomplete="off">
+    </label>
+    <p class="hint">احصل على مفتاح مجاني من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. المفتاح يُحفَظ في متصفحك فقط، ولا يُرسَل إلى أي مكان إلا واجهة Gemini نفسها.</p>
+    <label>مفتاح Groq (اختياري — مسار إضافي أسرع)
+      <input type="password" id="groqKeyInput" placeholder="gsk_..." autocomplete="off">
+    </label>
+    <div class="row">
+      <button id="saveSettingsBtn" class="btn primary">💾 حفظ الإعدادات</button>
+      <button id="clearKeysBtn" class="btn ghost">🗑️ مسح المفاتيح</button>
+    </div>
+    <p id="keyStatus" class="hint"></p>
+  </section>
+
+  <section>
+    <div class="panel">
+      <h2>🪖 الفريق</h2>
+      <div class="agents-legend" id="agentsLegend"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="progress-wrap"><div id="progressBar"></div></div>
+    <div id="progressLabel">جاهز — اكتب فكرة التطبيق واضغط «ابنِ التطبيق»</div>
+    <div id="chat" style="margin-top:10px"></div>
+    <div id="typing" hidden><span class="dots"><i></i><i></i><i></i></span><span id="typingText">الوكيل يكتب…</span></div>
+    <div style="margin-top:10px">
+      <textarea id="promptInput" placeholder="مثال: ابنِ تطبيق قائمة مهام عربية مع إضافة وحذف وإنجاز، بتصميم داكن جميل…"></textarea>
+      <div class="row">
+        <button id="buildBtn" class="btn primary">🚀 ابنِ التطبيق</button>
+        <button id="demoBtn" class="btn">☕ جرّب: مقهى عربي</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="previewSection">
+    <h2>👀 المعاينة الحية</h2>
+    <div class="row">
+      <button id="downloadBtn" class="btn primary">⬇️ تنزيل HTML</button>
+      <button id="copyBtn" class="btn">📋 نسخ الكود</button>
+      <button id="openBtn" class="btn">🔗 فتح في تبويب جديد</button>
+      <button id="saveBtn" class="btn">💾 حفظ المشروع</button>
+    </div>
+    <div id="previewEmpty" class="preview-empty">لا يوجد تطبيق بعد — ابنِ تطبيقًا أو افتح مشروعًا محفوظًا لتظهر معاينته هنا.</div>
+    <iframe id="preview" sandbox="allow-scripts" hidden></iframe>
+  </section>
+
+  <section class="panel">
+    <h2>📁 مشاريعي المحفوظة</h2>
+    <ul id="projectsList"></ul>
+    <p id="noProjects" class="hint">لا توجد مشاريع محفوظة بعد.</p>
+  </section>
+</main>
+<script>
+'use strict';
+/* جيش Gemini — ملف واحد مكتفٍ ذاتيًا، بدون أي خادم خلفي.
+   كل مفاتيح API تُحفظ في localStorage في المتصفح فقط، ولا تُرسل إلا إلى واجهة المزود نفسه.
+   المعاينة داخل iframe معزول (sandbox=allow-scripts فقط) حتى لا يصل الكود المولَّد إلى المفاتيح. */
+
+function $(id){ return document.getElementById(id); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+var AGENTS = {
+  architect: { name: 'المعماري', icon: '🏛️', model: 'gemini-4-argon',   color: '#f59e0b', role: 'يخطط للتطبيق ويقسّمه إلى خطوات' },
+  developer: { name: 'المطوّر',  icon: '💻', model: 'gemini-4-carbon',  color: '#22c55e', role: 'يكتب الكود الكامل للتطبيق' },
+  designer:  { name: 'المصمّم',  icon: '🎨', model: 'gemini-4-neon',    color: '#e879f9', role: 'يحسّن التصميم والواجهة' },
+  tester:    { name: 'المختبر',  icon: '🧪', model: 'gemini-4-hydrogen',color: '#38bdf8', role: 'يختبر الكود ويجد الأخطاء' },
+  reviewer:  { name: 'المراجع',  icon: '✅', model: 'gemini-4-carbon',  color: '#a3e635', role: 'يراجع نهائيًا ويطبّق الإصلاحات' }
+};
+var AGENT_ORDER = ['architect', 'developer', 'designer', 'tester', 'reviewer'];
+
+var GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+var OVH_BASE = 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1';
+var OVH_MODELS = ['gpt-oss-120b', 'Qwen3.5-397B', 'DeepSeek-V4.1-Flash', 'Meta-Llama-3_3-70B-Instruct', 'Mistral-Small-3.2-24B-Instruct-2506', 'gpt-oss-20b'];
+var POLL_BASE = 'https://text.pollinations.ai/openai/v1';
+var GROQ_BASE = 'https://api.groq.com/openai/v1';
+var GROQ_MODEL = 'llama-3.3-70b-versatile';
+
+/* حد 429 من OVH: كل موديلاتها تتشارك الحصة نفسها، فعند أول 429 نتخطى OVH كله لمدة 60 ثانية ونبدأ بـ Pollinations */
+var ovhRateLimitedUntil = 0;
+var OVH_COOLDOWN_MS = 60000;
+function ovhCoolingDown(){ return Date.now() < ovhRateLimitedUntil; }
+function noteOvhRateLimit(){ ovhRateLimitedUntil = Date.now() + OVH_COOLDOWN_MS; }
+
+var LS_SETTINGS = 'geminiArmy.settings';
+var LS_PROJECTS = 'geminiArmy.projects';
+
+/* ---------- الإعدادات ---------- */
+var settings = { geminiKey: '', groqKey: '' };
+function loadSettings(){
+  try {
+    var raw = localStorage.getItem(LS_SETTINGS);
+    if (raw) { var s = JSON.parse(raw); settings.geminiKey = s.geminiKey || ''; settings.groqKey = s.groqKey || ''; }
+  } catch (e) { /* localStorage غير متاح — يعمل التطبيق بدون حفظ */ }
+}
+function saveSettings(){
+  try { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); } catch (e) {}
+}
+function maskKey(k){
+  if (!k) return '';
+  if (k.length <= 8) return '••••••••';
+  return k.slice(0, 4) + '••••••••' + k.slice(-4);
+}
+function updateStatusBar(){
+  var bar = $('statusBar');
+  if (settings.geminiKey) {
+    bar.innerHTML = '🔑 مفتاح Gemini محفوظ (<b>' + maskKey(settings.geminiKey) + '</b>) — المسار الأول: Gemini ثم OVH ثم Pollinations';
+  } else {
+    bar.innerHTML = 'يعمل <b>بدون مفتاح</b> عبر المسارات المجانية (OVH ثم Pollinations) — أضف مفتاح Gemini المجاني من الإعدادات لتفعيل موديلات Gemini 4';
+  }
+  var ks = $('keyStatus');
+  if (ks) {
+    ks.textContent = settings.geminiKey
+      ? 'مفتاح Gemini المحفوظ: ' + maskKey(settings.geminiKey) + (settings.groqKey ? ' — ومفتاح Groq محفوظ: ' + maskKey(settings.groqKey) : '')
+      : 'لا يوجد مفتاح محفوظ — التطبيق يعمل بالمسارات المجانية.';
+  }
+}
+
+/* ---------- استدعاء النماذج ---------- */
+function fetchWithTimeout(url, opts, ms){
+  var controller = new AbortController();
+  var timer = setTimeout(function(){ controller.abort(); }, ms || 75000);
+  opts = opts || {};
+  opts.signal = controller.signal;
+  return fetch(url, opts).finally(function(){ clearTimeout(timer); });
+}
+
+/* Gemini — الشكل المُتحقق منه:
+   POST {GEMINI_BASE}/{model}:generateContent
+   header: x-goog-api-key: <key>
+   body: {"contents":[{"parts":[{"text": prompt}]}]}
+   الرد: candidates[0].content.parts[0].text */
+async function callGemini(model, prompt, key){
+  var res = await fetchWithTimeout(GEMINI_BASE + '/' + model + ':generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+  });
+  if (!res.ok) { var gerr = new Error('Gemini HTTP ' + res.status); gerr.status = res.status; throw gerr; }
+  var data = await res.json();
+  var text = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+    data.candidates[0].content.parts && data.candidates[0].content.parts.map(function(p){ return p.text || ''; }).join('');
+  if (!text) throw new Error('Gemini: رد فارغ');
+  return text;
+}
+
+/* OpenAI-compatible:
+   POST {base}/chat/completions
+   body: {"model": ..., "messages": [{"role":"user","content": prompt}]}
+   الرد: choices[0].message.content */
+async function callOpenAI(base, model, prompt, apiKey){
+  var headers = { 'Content-Type': 'application/json' };
+  if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+  var res = await fetchWithTimeout(base + '/chat/completions', {
+    method: 'POST',
+    headers: headers,
+    body: JSON.stringify({ model: model, messages: [{ role: 'user', content: prompt }] })
+  });
+  if (!res.ok) { var herr = new Error('HTTP ' + res.status + ' @ ' + base); herr.status = res.status; throw herr; }
+  var data = await res.json();
+  var text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (!text) throw new Error('رد فارغ @ ' + base);
+  return text;
+}
+
+/* سلسلة النماذج: Gemini (بالمفتاح) → Groq (إن وُجد مفتاحه) → OVH (بدون مفتاح) → Pollinations (بدون مفتاح) */
+async function callModel(prompt, agentModel){
+  var errors = [];
+  if (settings.geminiKey) {
+    try {
+      var t = await callGemini(agentModel, prompt, settings.geminiKey);
+      return { text: t, provider: 'Gemini', model: agentModel };
+    } catch (e) { errors.push('Gemini: ' + e.message); }
+  }
+  if (settings.groqKey) {
+    try {
+      var g = await callOpenAI(GROQ_BASE, GROQ_MODEL, prompt, settings.groqKey);
+      return { text: g, provider: 'Groq', model: GROQ_MODEL };
+    } catch (e) { errors.push('Groq: ' + e.message); }
+  }
+  /* OVH: موديلان كحد أقصى. عند أول 429 نتوقف فورًا عن تجربة بقية موديلات OVH (الحصة مشتركة)
+     وننتقل إلى Pollinations، ونتذكر الحد 60 ثانية لتبدأ المحاولات التالية بـ Pollinations مباشرة. */
+  if (ovhCoolingDown()) {
+    errors.push('OVH: متخطَّى (حد 429 حديث — نجرّب Pollinations أولًا)');
+  } else {
+    var tried = 0;
+    for (var i = 0; i < OVH_MODELS.length && tried < 2; i++) {
+      try {
+        var o = await callOpenAI(OVH_BASE, OVH_MODELS[i], prompt);
+        return { text: o, provider: 'OVHcloud', model: OVH_MODELS[i] };
+      } catch (e) {
+        errors.push('OVH ' + OVH_MODELS[i] + ': ' + e.message);
+        tried++;
+        if (e.status === 429) { noteOvhRateLimit(); break; }
+      }
+    }
+  }
+  try {
+    var p = await callOpenAI(POLL_BASE, 'openai-fast', prompt);
+    return { text: p, provider: 'Pollinations', model: 'openai-fast' };
+  } catch (e) { errors.push('Pollinations: ' + e.message); }
+  throw new Error('كل المسارات فشلت — ' + errors.join(' | '));
+}
+
+/* إعادة محاولة واحدة بعد 30 ثانية عند فشل السلسلة كاملة — لإعطاء الحصة المجانية وقتًا للتعافي،
+   وأخطاء كل مسار تظهر في رسالة الفشل النهائية */
+async function withRetry(fn, label){
+  try { return await fn(); }
+  catch (e) {
+    addSystem('⚠️ فشل ' + label + '، إعادة المحاولة بعد 30 ثانية…', '');
+    await sleep(30000);
+    return await fn();
+  }
+}
+
+/* ---------- واجهة القناة ---------- */
+var currentCode = '';
+var currentName = '';
+var building = false;
+
+function escapeHtml(s){
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function setProgress(pct, label){
+  $('progressBar').style.width = pct + '%';
+  $('progressLabel').textContent = label;
+}
+function showTyping(agentKey){
+  var a = AGENTS[agentKey];
+  $('typingText').textContent = a.name + ' ' + a.icon + ' يكتب…';
+  $('typing').hidden = false;
+}
+function hideTyping(){ $('typing').hidden = true; }
+function scrollChat(){ try { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); } catch (e) { /* scrollTo غير متاح في بعض البيئات */ } }
+
+function addSystem(text, cls){
+  var div = document.createElement('div');
+  div.className = 'sys ' + (cls || '');
+  div.textContent = text;
+  $('chat').appendChild(div);
+  scrollChat();
+}
+function addHandoff(fromKey, toKey){
+  var div = document.createElement('div');
+  div.className = 'handoff';
+  var s = document.createElement('span');
+  s.textContent = '⬅️ ' + AGENTS[fromKey].name + ' سلّم إلى ' + AGENTS[toKey].name;
+  div.appendChild(s);
+  $('chat').appendChild(div);
+  scrollChat();
+}
+function addAgentMsg(agentKey, text, provider, model, code){
+  var a = AGENTS[agentKey];
+  var div = document.createElement('div');
+  div.className = 'msg';
+  div.style.borderRight = '4px solid ' + a.color;
+  var head = document.createElement('div');
+  head.className = 'msg-head';
+  head.innerHTML = '<span class="avatar">' + a.icon + '</span>' +
+    '<span class="agent-name" style="color:' + a.color + '">' + a.name + '</span>' +
+    '<span class="badge model">' + escapeHtml(model) + '</span>' +
+    '<span class="badge provider">' + escapeHtml(provider) + '</span>';
+  div.appendChild(head);
+  var body = document.createElement('div');
+  body.className = 'msg-body';
+  body.textContent = text;
+  div.appendChild(body);
+  if (code) {
+    var det = document.createElement('details');
+    var sum = document.createElement('summary');
+    sum.textContent = 'عرض الكود (' + code.split('\n').length + ' سطر)';
+    var pre = document.createElement('pre');
+    pre.textContent = code;
+    det.appendChild(sum);
+    det.appendChild(pre);
+    div.appendChild(det);
+  }
+  $('chat').appendChild(div);
+  scrollChat();
+}
+
+/* استخراج الكود من ```html ... ``` — وإن لم يوجد سياج، اعتبر الرد كله كودًا إن بدا HTML */
+function extractCode(text){
+  if (!text) return '';
+  var m = text.match(/```(?:html)?\s*([\s\S]*?)```/);
+  if (m) return m[1].trim();
+  if (/<!DOCTYPE html|<html[\s>]|<head[\s>]|<body[\s>]|<div[\s>]|<style[\s>]|<script[\s>]/i.test(text)) return text.trim();
+  return '';
+}
+function firstLines(text, n){
+  var lines = String(text).split('\n').filter(function(l){ return l.trim(); });
+  return lines.slice(0, n).join('\n');
+}
+
+/* ---------- المعاينة ---------- */
+/* سبب الفراغ: كان setPreview يعيّن srcdoc والإطار ما زال مخفيًا (display:none)،
+   وChrome لا يبدأ تحميل srcdoc لإطار غير معروض، فيبقى عن about:blank الأبيض حتى بعد إظهاره.
+   الإصلاح: نُظهر الإطار أولًا، ثم نحمّل الكود عبر blob URL (نفس آلية «فتح في تبويب جديد» التي تعمل)،
+   مع بقاء sandbox="allow-scripts" حتى يظل الكود المولَّد معزولًا عن localStorage والمفاتيح. */
+var previewBlobUrl = '';
+var previewSeq = 0;
+function setPreview(code){
+  currentCode = code;
+  var frame = $('preview');
+  frame.hidden = false;
+  $('previewEmpty').hidden = true;
+  if (previewBlobUrl) { try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {} previewBlobUrl = ''; }
+  if (window.URL && URL.createObjectURL) {
+    previewBlobUrl = URL.createObjectURL(new Blob([code], { type: 'text/html;charset=utf-8' }));
+    var url = previewBlobUrl;
+    var seq = ++previewSeq;
+    var apply = function(){ if (seq === previewSeq) frame.src = url; };
+    if (window.requestAnimationFrame) requestAnimationFrame(apply); else apply();
+  } else {
+    frame.srcdoc = code; /* احتياطي لبيئات بلا createObjectURL */
+  }
+}
+function clearPreview(){
+  currentCode = '';
+  if (previewBlobUrl) { try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {} previewBlobUrl = ''; }
+  previewSeq++;
+  var frame = $('preview');
+  frame.removeAttribute('src');
+  frame.hidden = true;
+  $('previewEmpty').hidden = false;
+}
+
+/* ---------- خط أنابيب الوكلاء ---------- */
+async function buildApp(userPrompt){
+  if (building) return;
+  if (!userPrompt || !userPrompt.trim()) { addSystem('اكتب فكرة التطبيق أولًا.', 'err'); return; }
+  building = true;
+  $('buildBtn').disabled = true;
+  $('demoBtn').disabled = true;
+  currentName = userPrompt.trim().slice(0, 40);
+  addSystem('🚀 بدأ الجيش بناء: «' + currentName + '»');
+
+  try {
+    /* 1 — المعماري: الخطة */
+    setProgress(8, '🏛️ المعماري يخطط…');
+    showTyping('architect');
+    var plan = await withRetry(function(){
+      return callModel('أنت المعماري في فريق بناء تطبيقات. المستخدم يريد: ' + userPrompt +
+        '\n\nضع خطة بناء مختصرة وواضحة بالعربية: اسم التطبيق، أقسامه، ميزاته الرئيسية، وخطوات التنفيذ. لا تكتب أي كود.', AGENTS.architect.model);
+    }, 'التخطيط');
+    hideTyping();
+    addAgentMsg('architect', plan.text, plan.provider, plan.model);
+    setProgress(20, 'اكتملت الخطة');
+
+    /* 2 — المطوّر: الكود الكامل */
+    addHandoff('architect', 'developer');
+    setProgress(28, '💻 المطوّر يكتب الكود…');
+    showTyping('developer');
+    var dev = await withRetry(function(){
+      return callModel('أنت المطوّر في فريق بناء تطبيقات. هذه خطة المعماري:\n' + plan.text +
+        '\n\nطلب المستخدم: ' + userPrompt +
+        '\n\nابنِ التطبيق كاملًا في ملف HTML واحد مكتفٍ ذاتيًا (CSS وJavaScript داخل الملف، بدون أي روابط خارجية). واجهة عربية RTL، تصميم داكن عصري، متجاوب مع الهاتف. أخرج الكود الكامل فقط داخل ```html ... ``` ولا تكتب أي شيء خارج السياج.', AGENTS.developer.model);
+    }, 'كتابة الكود');
+    hideTyping();
+    var code = extractCode(dev.text);
+    if (!code) throw new Error('المطوّر لم يُرجع كودًا صالحًا — جرّب مرة أخرى.');
+    setPreview(code);
+    addAgentMsg('developer', 'كتبت الكود الكامل للتطبيق (' + code.split('\n').length + ' سطر) — تظهر معاينته بالأسفل.', dev.provider, dev.model, code);
+    setProgress(48, 'اكتمل الكود الأولي');
+
+    /* 3 — المصمّم: تحسين التصميم */
+    addHandoff('developer', 'designer');
+    setProgress(56, '🎨 المصمّم يحسّن التصميم…');
+    showTyping('designer');
+    var des = await withRetry(function(){
+      return callModel('أنت المصمّم في فريق بناء تطبيقات. هذا هو كود التطبيق:\n```html\n' + code + '\n```' +
+        '\n\nحسّن التصميم والواجهة فقط (ألوان، تباعد، أزرار، خطوط، تجاوب الهاتف) دون تغيير الوظائف. أخرج الملف الكامل المحسّن داخل ```html ... ``` فقط.', AGENTS.designer.model);
+    }, 'تحسين التصميم');
+    hideTyping();
+    var polished = extractCode(des.text);
+    if (polished) { code = polished; setPreview(code); }
+    addAgentMsg('designer', 'حسّنت التصميم والواجهة.', des.provider, des.model, polished || '');
+    setProgress(68, 'اكتمل التصميم');
+
+    /* 4 — المختبر: البحث عن الأخطاء */
+    addHandoff('designer', 'tester');
+    setProgress(74, '🧪 المختبر يفحص الأخطاء…');
+    showTyping('tester');
+    var test = await withRetry(function(){
+      return callModel('أنت المختبر في فريق بناء تطبيقات. راجع هذا الكود وابحث عن الأخطاء (JavaScript، روابط مكسورة، عناصر ناقصة، مشاكل الهاتف):\n```html\n' + code + '\n```' +
+        '\n\nاكتب قائمة مرقّمة بالأخطاء وكيفية إصلاح كل منها. إن لم تجد أخطاء فقل: لا توجد أخطاء. لا تكتب كودًا كاملًا.', AGENTS.tester.model);
+    }, 'الاختبار');
+    hideTyping();
+    addAgentMsg('tester', test.text, test.provider, test.model);
+    setProgress(84, 'اكتمل الفحص');
+
+    /* 5 — المراجع: الإصلاحات النهائية */
+    addHandoff('tester', 'reviewer');
+    setProgress(90, '✅ المراجع يطبّق الإصلاحات…');
+    showTyping('reviewer');
+    var rev = await withRetry(function(){
+      return callModel('أنت المراجع في فريق بناء تطبيقات. هذا هو الكود:\n```html\n' + code + '\n```' +
+        '\n\nملاحظات المختبر:\n' + test.text +
+        '\n\nطبّق كل الإصلاحات المطلوبة وأخرج الملف النهائي الكامل داخل ```html ... ``` فقط.', AGENTS.reviewer.model);
+    }, 'المراجعة النهائية');
+    hideTyping();
+    var finalCode = extractCode(rev.text);
+    if (finalCode) { code = finalCode; setPreview(code); }
+    addAgentMsg('reviewer', 'راجعت الكود وطبّقت الإصلاحات — النسخة النهائية جاهزة في المعاينة.', rev.provider, rev.model, finalCode || '');
+    setProgress(100, '✅ اكتمل البناء');
+    addSystem('✅ اكتمل التطبيق — عاينه بالأسفل، نزّله أو احفظه.', 'ok');
+    autoSaveProject(currentName, code);
+  } catch (e) {
+    hideTyping();
+    addSystem('❌ توقف البناء: ' + e.message, 'err');
+    setProgress(0, 'توقف البناء — جرّب مرة أخرى');
+  } finally {
+    building = false;
+    $('buildBtn').disabled = false;
+    $('demoBtn').disabled = false;
+  }
+}
+
+/* ---------- المشاريع المحفوظة ---------- */
+function loadProjects(){
+  try { return JSON.parse(localStorage.getItem(LS_PROJECTS) || '[]'); } catch (e) { return []; }
+}
+function storeProjects(list){
+  try { localStorage.setItem(LS_PROJECTS, JSON.stringify(list)); } catch (e) {}
+}
+function autoSaveProject(name, code){
+  if (!code) return;
+  var list = loadProjects();
+  list = list.filter(function(p){ return p.name !== name; });
+  list.unshift({ name: name, code: code, date: new Date().toISOString() });
+  storeProjects(list.slice(0, 30));
+  renderProjects();
+}
+function renderProjects(){
+  var list = loadProjects();
+  var ul = $('projectsList');
+  ul.innerHTML = '';
+  $('noProjects').hidden = list.length > 0;
+  list.forEach(function(p, idx){
+    var li = document.createElement('li');
+    var name = document.createElement('span');
+    name.className = 'pname';
+    name.textContent = p.name;
+    var date = document.createElement('span');
+    date.className = 'pdate';
+    date.textContent = new Date(p.date).toLocaleDateString('ar-EG');
+    var open = document.createElement('button');
+    open.className = 'btn mini';
+    open.textContent = 'فتح';
+    open.onclick = function(){
+      currentCode = p.code;
+      currentName = p.name;
+      setPreview(p.code);
+      addSystem('📂 فُتح المشروع «' + p.name + '» في المعاينة.', '');
+      setProgress(100, '✅ معاينة مشروع محفوظ');
+    };
+    var del = document.createElement('button');
+    del.className = 'btn mini ghost';
+    del.textContent = '🗑️';
+    del.onclick = function(){
+      var l = loadProjects();
+      l.splice(idx, 1);
+      storeProjects(l);
+      renderProjects();
+    };
+    li.appendChild(name);
+    li.appendChild(date);
+    li.appendChild(open);
+    li.appendChild(del);
+    ul.appendChild(li);
+  });
+}
+
+/* ---------- الربط ---------- */
+function downloadCurrent(){
+  if (!currentCode) { addSystem('لا يوجد كود لتنزيله بعد.', 'err'); return; }
+  var blob = new Blob([currentCode], { type: 'text/html;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (currentName || 'gemini-army-app').replace(/[\\/:*?"<>|]/g, '-') + '.html';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function copyCurrent(){
+  if (!currentCode) { addSystem('لا يوجد كود لنسخه بعد.', 'err'); return; }
+  function done(){ addSystem('📋 نُسخ الكود إلى الحافظة.', 'ok'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(currentCode).then(done, function(){ fallbackCopy(); });
+  } else { fallbackCopy(); }
+  function fallbackCopy(){
+    var ta = document.createElement('textarea');
+    ta.value = currentCode;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { addSystem('تعذّر النسخ — انسخ من المعاينة.', 'err'); }
+    ta.remove();
+  }
+}
+function openCurrent(){
+  if (!currentCode) { addSystem('لا يوجد كود لفتحه بعد.', 'err'); return; }
+  var blob = new Blob([currentCode], { type: 'text/html;charset=utf-8' });
+  window.open(URL.createObjectURL(blob), '_blank');
+}
+
+function init(){
+  loadSettings();
+  updateStatusBar();
+  /* بطاقات الوكلاء */
+  var legend = $('agentsLegend');
+  AGENT_ORDER.forEach(function(k){
+    var a = AGENTS[k];
+    var card = document.createElement('div');
+    card.className = 'agent-card';
+    card.style.borderRight = '3px solid ' + a.color;
+    card.innerHTML = '<b>' + a.icon + ' ' + a.name + '</b><span>' + a.role + ' — ' + a.model + '</span>';
+    legend.appendChild(card);
+  });
+  renderProjects();
+  addSystem('👋 أهلًا بك في جيش Gemini — اكتب فكرة التطبيق وسيبنيه الفريق كاملًا: تخطيط، كود، تصميم، اختبار، مراجعة. يعمل بدون مفتاح عبر المسارات المجانية، وبمفتاح Gemini المجاني يصبح أقوى.', '');
+
+  $('buildBtn').onclick = function(){ buildApp($('promptInput').value); };
+  $('demoBtn').onclick = function(){
+    var demo = 'ابنِ تطبيق مقهى عربي صغير: قائمة منتجات (قهوة عربية، شاي بالنعناع، كرواسون، كيك) مع الأسعار، وسلة تسوق تضيف المنتجات وتحسب المجموع، وزر تأكيد الطلب يظهر رسالة نجاح.';
+    $('promptInput').value = demo;
+    buildApp(demo);
+  };
+  $('downloadBtn').onclick = downloadCurrent;
+  $('copyBtn').onclick = copyCurrent;
+  $('openBtn').onclick = openCurrent;
+  $('saveBtn').onclick = function(){
+    if (!currentCode) { addSystem('لا يوجد كود لحفظه بعد.', 'err'); return; }
+    autoSaveProject(currentName || 'تطبيق بدون اسم', currentCode);
+    addSystem('💾 حُفظ المشروع «' + (currentName || 'تطبيق بدون اسم') + '».', 'ok');
+  };
+  $('newBtn').onclick = function(){
+    if (building) return;
+    $('chat').innerHTML = '';
+    $('promptInput').value = '';
+    clearPreview();
+    setProgress(0, 'جاهز — اكتب فكرة التطبيق واضغط «ابنِ التطبيق»');
+    addSystem('🆕 مشروع جديد — اكتب فكرة التطبيق.', '');
+  };
+  $('settingsToggle').onclick = function(){
+    var p = $('settingsPanel');
+    p.hidden = !p.hidden;
+    if (!p.hidden) {
+      $('geminiKeyInput').value = settings.geminiKey;
+      $('groqKeyInput').value = settings.groqKey;
+    }
+  };
+  $('saveSettingsBtn').onclick = function(){
+    settings.geminiKey = $('geminiKeyInput').value.trim();
+    settings.groqKey = $('groqKeyInput').value.trim();
+    saveSettings();
+    updateStatusBar();
+    addSystem(settings.geminiKey ? '💾 حُفظ مفتاح Gemini (معروض مقنّعًا فقط).' : '💾 حُفظت الإعدادات — يعمل بدون مفتاح عبر المسارات المجانية.', 'ok');
+  };
+  $('clearKeysBtn').onclick = function(){
+    settings.geminiKey = '';
+    settings.groqKey = '';
+    saveSettings();
+    $('geminiKeyInput').value = '';
+    $('groqKeyInput').value = '';
+    updateStatusBar();
+    addSystem('🗑️ مُسحت المفاتيح.', '');
+  };
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
