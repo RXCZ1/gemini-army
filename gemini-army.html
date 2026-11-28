@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جيش Gemini — فريق وكلاء يبني تطبيقات</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121a22; --panel2:#0e141b; --line:#1f2c36;
+    --text:#e8f0f2; --muted:#9fb3bd; --accent:#22c55e; --accent-dim:#16a34a;
+    --blue:#38bdf8; --amber:#f59e0b; --pink:#e879f9; --lime:#a3e635; --red:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+  header{padding:16px 16px 8px;text-align:center;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#101922,#0b0f14)}
+  .title{font-size:26px;font-weight:800;color:var(--accent);text-shadow:0 0 18px rgba(34,197,94,.45)}
+  .subtitle{color:var(--muted);font-size:14px;margin-top:2px}
+  .header-actions{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  .status{padding:8px 14px;font-size:13px;text-align:center;border-bottom:1px solid var(--line);background:var(--panel2);color:var(--muted)}
+  .status b{color:var(--accent)}
+  main{max-width:900px;margin:0 auto;padding:12px 12px 40px}
+  section{margin-top:14px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  h2{margin:0 0 10px;font-size:17px}
+  /* chat */
+  #chat{display:flex;flex-direction:column;gap:10px;min-height:120px}
+  .msg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .msg-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .avatar{font-size:22px}
+  .agent-name{font-weight:700}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--muted);background:var(--panel2)}
+  .badge.model{color:var(--blue);border-color:#164e63}
+  .badge.provider{color:var(--accent);border-color:#14532d}
+  .msg-body{white-space:pre-wrap;word-break:break-word;font-size:15px}
+  .msg-body pre{background:#0a0e12;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;direction:ltr;text-align:left;font-size:12px;max-height:300px}
+  details{margin-top:8px}
+  details summary{cursor:pointer;color:var(--blue);font-size:13px}
+  .handoff{text-align:center;color:var(--muted);font-size:13px;padding:2px 0}
+  .handoff span{border:1px dashed var(--line);border-radius:20px;padding:3px 12px;display:inline-block}
+  .sys{text-align:center;color:var(--muted);font-size:13px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px}
+  .sys.err{color:var(--red);border-color:#7f1d1d}
+  .sys.ok{color:var(--accent)}
+  #typing{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;padding:6px 4px}
+  #typing[hidden]{display:none!important}
+  .dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin:0 2px;animation:blink 1.2s infinite}
+  .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+  /* progress */
+  .progress-wrap{height:8px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:4px 0 6px}
+  #progressBar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent-dim),var(--accent));transition:width .4s}
+  #progressLabel{font-size:13px;color:var(--muted);text-align:center}
+  /* input */
+  #promptInput{width:100%;min-height:76px;resize:vertical;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;font-family:inherit}
+  #promptInput:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 16px;font-size:15px;cursor:pointer;font-family:inherit}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#04120a;font-weight:700}
+  .btn.primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn.ghost{color:var(--muted)}
+  /* preview */
+  #preview{width:100%;height:62vh;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:10px}
+  .preview-empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px}
+  /* projects */
+  #projectsList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  #projectsList li{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+  #projectsList .pname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #projectsList .pdate{color:var(--muted);font-size:12px}
+  .mini{padding:5px 10px;font-size:13px;border-radius:8px}
+  /* settings */
+  label{display:block;font-size:14px;margin-top:10px}
+  input[type=password],input[type=text]{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:4px;font-size:15px;font-family:inherit;direction:ltr;text-align:left}
+  .hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+  .hint a{color:var(--blue)}
+  .agents-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .agent-card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+  .agent-card b{display:block}
+  .agent-card span{color:var(--muted);font-size:12px}
+  @media (max-width:560px){.agents-legend{grid-template-columns:1fr}.title{font-size:22px}}
+  /* حجم الفريق والقوالب ووضع الإله */
+  #appTitle{cursor:pointer}
+  .radio{display:flex;gap:6px;align-items:center;font-size:14px;margin-top:0;cursor:pointer}
+  .radio input{width:auto}
+  input[type=number],textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:4px;font-size:15px;font-family:inherit}
+  textarea{min-height:70px;resize:vertical}
+  input[type=range]{width:100%;margin-top:6px}
+  .check{display:flex;gap:8px;align-items:center;cursor:pointer}
+  .check input{width:auto}
+  .god-row{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px}
+  .god-row select{flex:1;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px;font-size:14px;font-family:inherit}
+  .god-row .gname{width:130px;flex:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="title" id="appTitle" title="انقر 3 مرات بسرعة لفتح وضع الإله">⚔️ جيش Gemini</div>
+  <div class="subtitle" id="teamSubtitle">فريق من 8 وكلاء ذكاء اصطناعي يبني تطبيقك كاملًا من جملة واحدة</div>
+  <div class="header-actions">
+    <button id="settingsToggle" class="btn ghost">⚙️ الإعدادات</button>
+    <button id="newBtn" class="btn ghost">🆕 مشروع جديد</button>
+  </div>
+</header>
+<div id="statusBar" class="status"></div>
+
+<main>
+  <section class="panel" id="settingsPanel" hidden>
+    <h2>⚙️ الإعدادات</h2>
+    <label>مفتاح Gemini API (مجاني من Google AI Studio)
+      <input type="password" id="geminiKeyInput" placeholder="AIza..." autocomplete="off">
+    </label>
+    <p class="hint">احصل على مفتاح مجاني من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. المفتاح يُحفَظ في متصفحك فقط، ولا يُرسَل إلى أي مكان إلا واجهة Gemini نفسها.</p>
+    <label>مفتاح Groq (اختياري — مسار إضافي أسرع)
+      <input type="password" id="groqKeyInput" placeholder="gsk_..." autocomplete="off">
+    </label>
+    <div class="row">
+      <button id="saveSettingsBtn" class="btn primary">💾 حفظ الإعدادات</button>
+      <button id="clearKeysBtn" class="btn ghost">🗑️ مسح المفاتيح</button>
+      <button id="godModeBtn" class="btn ghost">⚡ وضع الإله</button>
+    </div>
+    <p id="keyStatus" class="hint"></p>
+  </section>
+
+  <section class="panel" id="godPanel" hidden>
+    <h2>⚡ وضع الإله</h2>
+    <p class="hint">إعدادات متقدمة تُطبَّق على البناء التالي وتُحفَظ في متصفحك فقط. لا تُحفَظ أي مفاتيح هنا.</p>
+    <div id="godOverrides"></div>
+    <label>الحرارة (Temperature): <span id="tempValue">0.7</span>
+      <input type="range" id="godTemp" min="0" max="1" step="0.1" value="0.7">
+    </label>
+    <label>الحد الأقصى لرموز المخرجات (اتركه فارغًا بلا حد)
+      <input type="number" id="godMaxTokens" min="0" step="1" placeholder="0">
+    </label>
+    <label>تعليمات عامة تُضاف إلى كل وكيل
+      <textarea id="godInstructions" placeholder="مثال: استخدم ألوانًا داكنة دائمًا، واكتب التعليقات بالعربية…"></textarea>
+    </label>
+    <label class="check"><input type="checkbox" id="godBeast"> وضع الوحش ⚡ — المطوّر يستدعي مسارين بالتوازي ويختار أكمل كود</label>
+    <div class="row">
+      <button id="godCloseBtn" class="btn ghost">إغلاق</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="panel">
+      <h2>🪖 الفريق</h2>
+      <div class="row" id="teamSizeRow">
+        <label class="radio"><input type="radio" name="teamSize" value="full" checked> فريق كامل (8 وكلاء)</label>
+        <label class="radio"><input type="radio" name="teamSize" value="light"> فريق خفيف (5 وكلاء)</label>
+      </div>
+      <div class="agents-legend" id="agentsLegend"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="progress-wrap"><div id="progressBar"></div></div>
+    <div id="progressLabel">جاهز — اكتب فكرة التطبيق واضغط «ابنِ التطبيق»</div>
+    <div id="chat" style="margin-top:10px"></div>
+    <div id="typing" hidden><span class="dots"><i></i><i></i><i></i></span><span id="typingText">الوكيل يكتب…</span></div>
+    <div style="margin-top:10px">
+      <div class="hint" style="margin:0 0 6px">⚡ قوالب جاهزة — اضغط قالبًا ليبدأ البناء فورًا:</div>
+      <div class="row" id="templatesRow" style="margin-top:0">
+        <button class="btn" data-template="store">🛒 متجر إلكتروني</button>
+        <button class="btn" data-template="blog">📝 مدونة</button>
+        <button class="btn" data-template="memory">🧠 لعبة ذاكرة</button>
+        <button class="btn" data-template="dashboard">📊 لوحة تحكم</button>
+      </div>
+      <textarea id="promptInput" placeholder="مثال: ابنِ تطبيق قائمة مهام عربية مع إضافة وحذف وإنجاز، بتصميم داكن جميل…"></textarea>
+      <div class="row">
+        <button id="buildBtn" class="btn primary">🚀 ابنِ التطبيق</button>
+        <button id="demoBtn" class="btn">☕ جرّب: مقهى عربي</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="previewSection">
+    <h2>👀 المعاينة الحية</h2>
+    <div class="row">
+      <button id="downloadBtn" class="btn primary">⬇️ تنزيل HTML</button>
+      <button id="copyBtn" class="btn">📋 نسخ الكود</button>
+      <button id="openBtn" class="btn">🔗 فتح في تبويب جديد</button>
+      <button id="saveBtn" class="btn">💾 حفظ المشروع</button>
+    </div>
+    <div id="previewEmpty" class="preview-empty">لا يوجد تطبيق بعد — ابنِ تطبيقًا أو افتح مشروعًا محفوظًا لتظهر معاينته هنا.</div>
+    <iframe id="preview" sandbox="allow-scripts" hidden></iframe>
+  </section>
+
+  <section class="panel">
+    <h2>📁 مشاريعي المحفوظة</h2>
+    <ul id="projectsList"></ul>
+    <p id="noProjects" class="hint">لا توجد مشاريع محفوظة بعد.</p>
+  </section>
+</main>
+<script>
+'use strict';
+/* جيش Gemini — ملف واحد مكتفٍ ذاتيًا، بدون أي خادم خلفي.
+   كل مفاتيح API تُحفظ في localStorage في المتصفح فقط، ولا تُرسل إلا إلى واجهة المزود نفسه.
+   المعاينة داخل iframe معزول (sandbox=allow-scripts فقط) حتى لا يصل الكود المولَّد إلى المفاتيح. */
+
+function $(id){ return document.getElementById(id); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+var AGENTS = {
+  architect:     { name: 'المعماري',       icon: '🏛️', model: 'gemini-4-argon',    color: '#f59e0b', role: 'يخطط للتطبيق ويقسّمه إلى خطوات' },
+  dataEngineer:  { name: 'مهندس البيانات', icon: '🗄️', model: 'gemini-4-carbon',   color: '#fbbf24', role: 'يصمّم نموذج البيانات والتخزين' },
+  developer:     { name: 'المطوّر',        icon: '💻', model: 'gemini-4-carbon',   color: '#22c55e', role: 'يكتب الكود الكامل للتطبيق' },
+  designer:      { name: 'المصمّم',        icon: '🎨', model: 'gemini-4-neon',     color: '#e879f9', role: 'يحسّن التصميم والواجهة' },
+  security:      { name: 'حارس الأمان',    icon: '🛡️', model: 'gemini-4-hydrogen', color: '#f87171', role: 'يراجع الثغرات الأمنية ويصلحها' },
+  performance:   { name: 'مهندس الأداء',   icon: '⚡', model: 'gemini-4-neon',     color: '#facc15', role: 'يحذف الكود الميت ويسرّع العرض' },
+  tester:        { name: 'المختبر',        icon: '🧪', model: 'gemini-4-hydrogen', color: '#38bdf8', role: 'يختبر الكود ويجد الأخطاء' },
+  reviewer:      { name: 'المراجع',        icon: '✅', model: 'gemini-4-carbon',   color: '#a3e635', role: 'يراجع نهائيًا ويطبّق الإصلاحات' }
+};
+var AGENT_ORDER_FULL = ['architect', 'dataEngineer', 'developer', 'designer', 'security', 'performance', 'tester', 'reviewer'];
+var AGENT_ORDER_LIGHT = ['architect', 'developer', 'designer', 'tester', 'reviewer'];
+var AGENT_ORDER = AGENT_ORDER_FULL;
+var GOD_MODELS = ['gemini-4-argon', 'gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen'];
+
+/* قوالب جاهزة: كل قالب يملأ حقل الوصف بطلب مفصّل ويبدأ البناء فورًا */
+var TEMPLATES = {
+  store: 'ابنِ متجرًا إلكترونيًا عربيًا صغيرًا لبيع العطور: صفحة رئيسية تعرض 8 منتجات (اسم، صورة بأيقونة إيموجي، سعر بالجنيه، زر إضافة للسلة)، بحث فوري بالاسم، وفلترة حسب الفئة (عطور رجالي، حريمي، عود وبخور)، سلة تسوق تفتح كلوحة جانبية: إضافة وحذف وتغيير الكمية وحساب المجموع تلقائيًا وحفظ السلة في localStorage، ونموذج إتمام طلب (الاسم، رقم الهاتف، العنوان) يظهر رسالة تأكيد برقم طلب. تصميم داكن أنيق متجاوب مع الهاتف.',
+  blog: 'ابنِ مدونة عربية شخصية: صفحة رئيسية تعرض 6 مقالات (عنوان، أيقونة، ملخص قصير، التصنيف، تاريخ النشر)، صفحة قراءة تعرض المقال كاملًا عند الضغط عليه، بحث فوري في عناوين المقالات ومحتواها، فلترة حسب التصنيف (تقنية، سفر، طبخ، قراءة)، زر حفظ المقال في المفضلة يُحفظ في localStorage وقسم يعرض المقالات المحفوظة، وزر تبديل الوضع الداكن/الفاتح. تصميم نظيف متجاوب مع الهاتف.',
+  memory: 'ابنِ لعبة ذاكرة عربية: شبكة بطاقات مقلوبة (اختر مستوى الصعوبة: سهل 3×4، متوسط 4×4، صعب 4×6) بأيقونات إيموجي مختلفة، قلب بطاقتين في كل مرة: إن تطابقتا تبقيان مكشوفتين وإلا تنقلبان بعد ثانية، عدّاد محاولات ومؤقت يبدأ مع أول قلب، رسالة فوز تعرض عدد المحاولات والوقت، وحفظ أفضل نتيجة لكل مستوى في localStorage وعرضها، وزر إعادة لعب يخلط البطاقات من جديد. تصميم داكن مرح متجاوب مع الهاتف.',
+  dashboard: 'ابنِ لوحة تحكم عربية لمتجر صغير: قائمة جانبية (الرئيسية، الطلبات، المنتجات، العملاء)، 4 بطاقات إحصائيات في الأعلى (إيراد اليوم، عدد الطلبات، عدد العملاء، متوسط قيمة الطلب)، رسم بياني شريطي لمبيعات آخر 7 أيام مرسوم بـ CSS أو Canvas، جدول طلبات يعرض (رقم الطلب، العميل، المبلغ، الحالة) مع بحث فوري وفلترة حسب الحالة (جديد، قيد التجهيز، مكتمل، ملغي)، وزر تبديل الوضع الداكن/الفاتح. تصميم داكن احترافي متجاوب مع الهاتف.'
+};
+
+var GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+var OVH_BASE = 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1';
+var OVH_MODELS = ['gpt-oss-120b', 'Qwen3.5-397B', 'DeepSeek-V4.1-Flash', 'Meta-Llama-3_3-70B-Instruct', 'Mistral-Small-3.2-24B-Instruct-2506', 'gpt-oss-20b'];
+var POLL_BASE = 'https://text.pollinations.ai/openai/v1';
+var GROQ_BASE = 'https://api.groq.com/openai/v1';
+var GROQ_MODEL = 'llama-3.3-70b-versatile';
+
+/* حد 429 من OVH: كل موديلاتها تتشارك الحصة نفسها، فعند أول 429 نتخطى OVH كله لمدة 60 ثانية ونبدأ بـ Pollinations */
+var ovhRateLimitedUntil = 0;
+var OVH_COOLDOWN_MS = 60000;
+function ovhCoolingDown(){ return Date.now() < ovhRateLimitedUntil; }
+function noteOvhRateLimit(){ ovhRateLimitedUntil = Date.now() + OVH_COOLDOWN_MS; }
+
+var LS_SETTINGS = 'geminiArmy.settings';
+var LS_PROJECTS = 'geminiArmy.projects';
+var LS_GOD = 'geminiArmy.godmode';
+
+/* ---------- الإعدادات ---------- */
+var settings = { geminiKey: '', groqKey: '', teamSize: 'full' };
+function loadSettings(){
+  try {
+    var raw = localStorage.getItem(LS_SETTINGS);
+    if (raw) { var s = JSON.parse(raw); settings.geminiKey = s.geminiKey || ''; settings.groqKey = s.groqKey || ''; settings.teamSize = s.teamSize === 'light' ? 'light' : 'full'; }
+  } catch (e) { /* localStorage غير متاح — يعمل التطبيق بدون حفظ */ }
+}
+function saveSettings(){
+  try { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); } catch (e) {}
+}
+
+/* ---------- وضع الإله (إعدادات متقدمة) ---------- */
+var god = { overrides: {}, temperature: 0.7, maxTokens: 0, globalInstructions: '', beast: false };
+function loadGodSettings(){
+  try {
+    var raw = localStorage.getItem(LS_GOD);
+    if (raw) {
+      var g = JSON.parse(raw);
+      if (g.overrides && typeof g.overrides === 'object') god.overrides = g.overrides;
+      if (typeof g.temperature === 'number') god.temperature = Math.min(1, Math.max(0, g.temperature));
+      if (typeof g.maxTokens === 'number') god.maxTokens = Math.max(0, Math.floor(g.maxTokens));
+      if (typeof g.globalInstructions === 'string') god.globalInstructions = g.globalInstructions;
+      if (typeof g.beast === 'boolean') god.beast = g.beast;
+    }
+  } catch (e) {}
+}
+function saveGodSettings(){
+  try { localStorage.setItem(LS_GOD, JSON.stringify(god)); } catch (e) {}
+}
+/* الموديل الفعلي للوكيل: تجاوز وضع الإله إن وُجد، وإلا موديله الافتراضي */
+function resolveAgentModel(agentKey){
+  return (god.overrides && god.overrides[agentKey]) || AGENTS[agentKey].model;
+}
+/* خيارات التوليد من وضع الإله — تُمرَّر فعليًا إلى كل استدعاء نموذج */
+function modelOpts(){
+  var o = {};
+  if (typeof god.temperature === 'number') o.temperature = god.temperature;
+  if (god.maxTokens && god.maxTokens > 0) o.maxTokens = god.maxTokens;
+  return o;
+}
+/* التعليمات العامة من وضع الإله تُلحَق بكل رسالة وكيل */
+function withGlobal(prompt){
+  if (god.globalInstructions && god.globalInstructions.trim()) {
+    return prompt + '\n\n[تعليمات عامة من المستخدم — التزم بها في كل خطوة]:\n' + god.globalInstructions.trim();
+  }
+  return prompt;
+}
+function maskKey(k){
+  if (!k) return '';
+  if (k.length <= 8) return '••••••••';
+  return k.slice(0, 4) + '••••••••' + k.slice(-4);
+}
+function updateStatusBar(){
+  var bar = $('statusBar');
+  if (settings.geminiKey) {
+    bar.innerHTML = '🔑 مفتاح Gemini محفوظ (<b>' + maskKey(settings.geminiKey) + '</b>) — المسار الأول: Gemini ثم OVH ثم Pollinations';
+  } else {
+    bar.innerHTML = 'يعمل <b>بدون مفتاح</b> عبر المسارات المجانية (OVH ثم Pollinations) — أضف مفتاح Gemini المجاني من الإعدادات لتفعيل موديلات Gemini 4';
+  }
+  var ks = $('keyStatus');
+  if (ks) {
+    ks.textContent = settings.geminiKey
+      ? 'مفتاح Gemini المحفوظ: ' + maskKey(settings.geminiKey) + (settings.groqKey ? ' — ومفتاح Groq محفوظ: ' + maskKey(settings.groqKey) : '')
+      : 'لا يوجد مفتاح محفوظ — التطبيق يعمل بالمسارات المجانية.';
+  }
+}
+
+/* ---------- استدعاء النماذج ---------- */
+function fetchWithTimeout(url, opts, ms){
+  var controller = new AbortController();
+  var timer = setTimeout(function(){ controller.abort(); }, ms || 75000);
+  opts = opts || {};
+  opts.signal = controller.signal;
+  return fetch(url, opts).finally(function(){ clearTimeout(timer); });
+}
+
+/* Gemini — الشكل المُتحقق منه:
+   POST {GEMINI_BASE}/{model}:generateContent
+   header: x-goog-api-key: <key>
+   body: {"contents":[{"parts":[{"text": prompt}]}]}
+   الرد: candidates[0].content.parts[0].text */
+async function callGemini(model, prompt, key, opts){
+  var body = { contents: [{ parts: [{ text: prompt }] }] };
+  if (opts) {
+    var gc = {};
+    if (opts.temperature != null) gc.temperature = opts.temperature;
+    if (opts.maxTokens != null) gc.maxOutputTokens = opts.maxTokens;
+    if (Object.keys(gc).length) body.generationConfig = gc;
+  }
+  var res = await fetchWithTimeout(GEMINI_BASE + '/' + model + ':generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) { var gerr = new Error('Gemini HTTP ' + res.status); gerr.status = res.status; throw gerr; }
+  var data = await res.json();
+  var text = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+    data.candidates[0].content.parts && data.candidates[0].content.parts.map(function(p){ return p.text || ''; }).join('');
+  if (!text) throw new Error('Gemini: رد فارغ');
+  return text;
+}
+
+/* OpenAI-compatible:
+   POST {base}/chat/completions
+   body: {"model": ..., "messages": [{"role":"user","content": prompt}]}
+   الرد: choices[0].message.content */
+async function callOpenAI(base, model, prompt, apiKey, opts){
+  var headers = { 'Content-Type': 'application/json' };
+  if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+  var body = { model: model, messages: [{ role: 'user', content: prompt }] };
+  if (opts) {
+    if (opts.temperature != null) body.temperature = opts.temperature;
+    if (opts.maxTokens != null) body.max_tokens = opts.maxTokens;
+  }
+  var res = await fetchWithTimeout(base + '/chat/completions', {
+    method: 'POST',
+    headers: headers,
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) { var herr = new Error('HTTP ' + res.status + ' @ ' + base); herr.status = res.status; throw herr; }
+  var data = await res.json();
+  var text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (!text) throw new Error('رد فارغ @ ' + base);
+  return text;
+}
+
+/* مسارات المزودين كدوال مستقلة — تستخدمها السلسلة العادية بالتسلسل، ويستخدم وضع الوحش أول مسارين منها بالتوازي */
+function providerLegs(agentModel){
+  var opts = modelOpts();
+  var legs = [];
+  if (settings.geminiKey) {
+    legs.push({ name: 'Gemini', call: function(prompt){
+      return callGemini(agentModel, prompt, settings.geminiKey, opts).then(function(t){ return { text: t, provider: 'Gemini', model: agentModel }; });
+    }});
+  }
+  if (settings.groqKey) {
+    legs.push({ name: 'Groq', call: function(prompt){
+      return callOpenAI(GROQ_BASE, GROQ_MODEL, prompt, settings.groqKey, opts).then(function(t){ return { text: t, provider: 'Groq', model: GROQ_MODEL }; });
+    }});
+  }
+  /* OVH: موديلان كحد أقصى. عند أول 429 نتوقف فورًا عن تجربة بقية موديلات OVH (الحصة مشتركة)
+     وننتقل إلى Pollinations، ونتذكر الحد 60 ثانية لتبدأ المحاولات التالية بـ Pollinations مباشرة. */
+  if (ovhCoolingDown()) {
+    legs.push({ name: 'OVH', call: function(){ return Promise.reject(new Error('متخطَّى (حد 429 حديث — نجرّب Pollinations أولًا)')); } });
+  } else {
+    legs.push({ name: 'OVH', call: async function(prompt){
+      var tried = 0;
+      var lastErr = null;
+      for (var i = 0; i < OVH_MODELS.length && tried < 2; i++) {
+        try {
+          var o = await callOpenAI(OVH_BASE, OVH_MODELS[i], prompt, '', opts);
+          return { text: o, provider: 'OVHcloud', model: OVH_MODELS[i] };
+        } catch (e) {
+          lastErr = e;
+          tried++;
+          if (e.status === 429) { noteOvhRateLimit(); break; }
+        }
+      }
+      throw lastErr || new Error('OVH: فشل دون تفاصيل');
+    }});
+  }
+  legs.push({ name: 'Pollinations', call: function(prompt){
+    return callOpenAI(POLL_BASE, 'openai-fast', prompt, '', opts).then(function(t){ return { text: t, provider: 'Pollinations', model: 'openai-fast' }; });
+  }});
+  return legs;
+}
+
+/* سلسلة النماذج: Gemini (بالمفتاح) → Groq (إن وُجد مفتاحه) → OVH (بدون مفتاح) → Pollinations (بدون مفتاح) */
+async function callModel(prompt, agentModel){
+  prompt = withGlobal(prompt);
+  var errors = [];
+  var legs = providerLegs(agentModel);
+  for (var i = 0; i < legs.length; i++) {
+    try { return await legs[i].call(prompt); }
+    catch (e) { errors.push(legs[i].name + ': ' + e.message); }
+  }
+  /* رسالة فشل قابلة للتنفيذ بدل سطر تقني مبهم: إن كانت الحصص المجانية مستنفدة
+     (429/402/403 أو تخطّي OVH بعد 429) وضّح الطريقين: إعادة المحاولة لاحقًا بعد تجدد
+     الحصص، أو إدخال مفتاح Gemini المجاني في الإعدادات فيستخدمه التطبيق أولًا
+     ولا تعود الحصص المجانية مهمة. */
+  var quotaHit = errors.some(function(x){ return /429|402|403|متخطَّى/.test(x); });
+  var guidance = quotaHit
+    ? ' — المسارات المجانية مستنفدة الآن. جرّب مرة أخرى لاحقًا بعد تجدد الحصص، أو أدخل مفتاح Gemini المجاني في الإعدادات وسيستخدمه التطبيق أولًا فلا تعود الحصص المجانية مهمة.'
+    : ' — جرّب مرة أخرى لاحقًا، وتأكد من اتصال الإنترنت' + (settings.geminiKey ? ' ومن صلاحية مفتاح Gemini المحفوظ.' : '، أو أدخل مفتاح Gemini المجاني في الإعدادات ليستخدمه التطبيق أولًا.');
+  throw new Error('كل المسارات فشلت — ' + errors.join(' | ') + guidance);
+}
+
+/* إعادة محاولة واحدة بعد 30 ثانية عند فشل السلسلة كاملة — لإعطاء الحصة المجانية وقتًا للتعافي،
+   وأخطاء كل مسار تظهر في رسالة الفشل النهائية */
+async function withRetry(fn, label){
+  try { return await fn(); }
+  catch (e) {
+    addSystem('⚠️ فشل ' + label + '، إعادة المحاولة بعد 30 ثانية…', '');
+    await sleep(30000);
+    return await fn();
+  }
+}
+
+/* ---------- واجهة القناة ---------- */
+var currentCode = '';
+var currentName = '';
+var building = false;
+
+function escapeHtml(s){
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function setProgress(pct, label){
+  $('progressBar').style.width = pct + '%';
+  $('progressLabel').textContent = label;
+}
+function showTyping(agentKey){
+  var a = AGENTS[agentKey];
+  $('typingText').textContent = a.name + ' ' + a.icon + ' يكتب…';
+  $('typing').hidden = false;
+}
+function hideTyping(){ $('typing').hidden = true; }
+function scrollChat(){ try { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); } catch (e) { /* scrollTo غير متاح في بعض البيئات */ } }
+
+function addSystem(text, cls){
+  var div = document.createElement('div');
+  div.className = 'sys ' + (cls || '');
+  div.textContent = text;
+  $('chat').appendChild(div);
+  scrollChat();
+}
+function addHandoff(fromKey, toKey){
+  var div = document.createElement('div');
+  div.className = 'handoff';
+  var s = document.createElement('span');
+  s.textContent = '⬅️ ' + AGENTS[fromKey].name + ' سلّم إلى ' + AGENTS[toKey].name;
+  div.appendChild(s);
+  $('chat').appendChild(div);
+  scrollChat();
+}
+function addAgentMsg(agentKey, text, provider, model, code){
+  var a = AGENTS[agentKey];
+  var div = document.createElement('div');
+  div.className = 'msg';
+  div.style.borderRight = '4px solid ' + a.color;
+  var head = document.createElement('div');
+  head.className = 'msg-head';
+  head.innerHTML = '<span class="avatar">' + a.icon + '</span>' +
+    '<span class="agent-name" style="color:' + a.color + '">' + a.name + '</span>' +
+    '<span class="badge model">' + escapeHtml(model) + '</span>' +
+    '<span class="badge provider">' + escapeHtml(provider) + '</span>';
+  div.appendChild(head);
+  var body = document.createElement('div');
+  body.className = 'msg-body';
+  body.textContent = text;
+  div.appendChild(body);
+  if (code) {
+    var det = document.createElement('details');
+    var sum = document.createElement('summary');
+    sum.textContent = 'عرض الكود (' + code.split('\n').length + ' سطر)';
+    var pre = document.createElement('pre');
+    pre.textContent = code;
+    det.appendChild(sum);
+    det.appendChild(pre);
+    div.appendChild(det);
+  }
+  $('chat').appendChild(div);
+  scrollChat();
+}
+
+/* استخراج الكود من ```html ... ``` — وإن لم يوجد سياج، اعتبر الرد كله كودًا إن بدا HTML.
+   إن وُجد سياج افتتاحي بلا سياج إغلاق (مخرجات مقطوعة) أزل السياج وما قبله وأعد الباقي،
+   حتى لا يظهر نص السياج حرفيًا في المعاينة. */
+function extractCode(text){
+  if (!text) return '';
+  var m = text.match(/```(?:html)?\s*([\s\S]*?)```/);
+  if (m) return m[1].trim();
+  var open = text.match(/```(?:html)?\s*([\s\S]*)$/);
+  if (open && /<!DOCTYPE html|<html[\s>]|<head[\s>]|<body[\s>]|<div[\s>]|<style[\s>]|<script[\s>]/i.test(open[1])) return open[1].trim();
+  if (/<!DOCTYPE html|<html[\s>]|<head[\s>]|<body[\s>]|<div[\s>]|<style[\s>]|<script[\s>]/i.test(text)) return text.trim();
+  return '';
+}
+function firstLines(text, n){
+  var lines = String(text).split('\n').filter(function(l){ return l.trim(); });
+  return lines.slice(0, n).join('\n');
+}
+
+/* هل الكود مكتمل؟ الملف السليم ينتهي بـ </html>، وأقواسه ووسومه البنيوية متوازنة.
+   تُستخدم لكشف المخرجات المقطوعة من النماذج المجانية قبل قبولها أو عرضها. */
+function checkCode(code){
+  if (!code) return { ok: false, reason: 'لا يوجد كود' };
+  var t = code.trim();
+  var endIdx = t.toLowerCase().lastIndexOf('</html>');
+  if (endIdx === -1) return { ok: false, reason: 'لا ينتهي بـ </html>' };
+  if (t.slice(endIdx + 7).trim() !== '') return { ok: false, reason: 'يوجد نص بعد </html>' };
+  if (!/<\/body\s*>/i.test(t)) return { ok: false, reason: 'لا يوجد إغلاق </body>' };
+  var opens = (t.match(/{/g) || []).length;
+  var closes = (t.match(/}/g) || []).length;
+  if (opens !== closes) return { ok: false, reason: 'الأقواس غير متوازنة (' + opens + ' { مقابل ' + closes + ' })' };
+  /* عدّ الوسوم بعد إزالة محتوى <script> والتعليقات، حتى لا تفسد سلاسل HTML داخل JS العدّ */
+  var noScript = t.replace(/<script[\s\S]*?<\/script\s*>/gi, '<script><\/script>').replace(/<!--[\s\S]*?-->/g, '');
+  var tags = ['html', 'head', 'body', 'style', 'script', 'div', 'section'];
+  for (var i = 0; i < tags.length; i++) {
+    var tag = tags[i];
+    var o = (noScript.match(new RegExp('<' + tag + '(\\s|>)', 'gi')) || []).length;
+    var c = (noScript.match(new RegExp('</' + tag + '\\s*>', 'gi')) || []).length;
+    if (o !== c) return { ok: false, reason: 'وسم <' + tag + '> غير متوازن (' + o + ' فتح مقابل ' + c + ' إغلاق)' };
+  }
+  return { ok: true, reason: '' };
+}
+
+/* تحقق من اكتمال الكود؛ وإن كان مقطوعًا اطلب من الوكيل نفسه إكماله من نقطة الانقطاع
+   (أرسل ذيل الكود واطلب الجزء المتبقي فقط ثم ألحقه)، حتى محاولتين.
+   إن بقي ناقصًا بعدها افشل الخطوة برسالة واضحة بدل عرض كود مكسور. */
+async function ensureCompleteCode(code, agentKey, label){
+  var agent = AGENTS[agentKey];
+  var current = code;
+  for (var attempt = 0; attempt <= 2; attempt++) {
+    /* قص أي نص زائد بعد </html> الأخير قبل الفحص */
+    var endIdx = current.toLowerCase().lastIndexOf('</html>');
+    if (endIdx !== -1) current = current.slice(0, endIdx + 7);
+    var check = checkCode(current);
+    if (check.ok) return current;
+    if (attempt === 2) break;
+    addSystem('⚠️ الكود ناقص (' + check.reason + ') — أطلب من ' + agent.name + ' إكماله من نقطة الانقطاع (محاولة ' + (attempt + 1) + ' من 2)…', '');
+    var tail = current.slice(-1500);
+    var cont = await withRetry(function(){
+      return callModel('أنت ' + agent.name + ' في فريق بناء تطبيقات. الكود التالي مقطوع عند نقطة معينة ولم يكتمل — أكمله من نقطة الانقطاع بالضبط.\n' +
+        'قواعد صارمة: لا تعيد كتابة ما سبق أبدًا، ولا تكتب أي شرح أو نص خارج السياج. أخرج فقط الجزء المتبقي الناقص حتى نهاية الملف الكامل، داخل ```html ... ``` فقط، ويجب أن ينتهي الملف بـ </html>.\n' +
+        'آخر جزء من الكود:\n```html\n' + tail + '\n```', resolveAgentModel(agentKey));
+    }, 'إكمال ' + label);
+    var extra = extractCode(cont.text);
+    if (!extra) continue;
+    if (/^\s*(<!DOCTYPE html|<html[\s>])/i.test(extra)) {
+      /* الوكيل أعاد الملف كاملًا بدل الجزء المتبقي — خذ نسخته بدل الإلحاق حتى لا يتكرر الكود */
+      current = extra;
+    } else {
+      current = current + '\n' + extra;
+    }
+  }
+  var finalCheck = checkCode(current);
+  if (!finalCheck.ok) throw new Error('الكود ما زال ناقصًا بعد محاولتي إكمال (' + finalCheck.reason + ') — جرّب مرة أخرى أو اطلب تطبيقًا أبسط.');
+  return current;
+}
+
+/* خطوة تنتج كودًا: استدعِ الوكيل، استخرج الكود، وتحقق من اكتماله (مع محاولتي إكمال عند الانقطاع) */
+async function getStepCode(agentKey, prompt, label){
+  var agent = AGENTS[agentKey];
+  var res = await withRetry(function(){ return callModel(prompt, resolveAgentModel(agentKey)); }, label);
+  var code = extractCode(res.text);
+  if (!code) throw new Error('الوكيل ' + agent.name + ' لم يُرجع كودًا صالحًا — جرّب مرة أخرى.');
+  code = await ensureCompleteCode(code, agentKey, label);
+  return { code: code, provider: res.provider, model: res.model };
+}
+
+/* وضع الوحش (من وضع الإله): المطوّر يستدعي أول مسارين متاحين بالتوازي ويحتفظ بأول كود مكتمل
+   (يتحقق منه checkCode)؛ وإن كان كلا الكودين مكتملًا يحتفظ بالأطول. وإن لم يُرجع أي مسار
+   كودًا مكتملًا يعود إلى المسار العادي مع حلقة الإكمال. */
+async function getDeveloperCode(prompt, label){
+  if (!god.beast) return getStepCode('developer', prompt, label);
+  var model = resolveAgentModel('developer');
+  var legs = providerLegs(model).slice(0, 2);
+  if (legs.length < 2) return getStepCode('developer', prompt, label);
+  addSystem('⚡ وضع الوحش: استدعاء مسارين بالتوازي (' + legs[0].name + ' و' + legs[1].name + ')…', '');
+  var fullPrompt = withGlobal(prompt);
+  var results = await Promise.allSettled(legs.map(function(leg){ return leg.call(fullPrompt); }));
+  var best = null;
+  results.forEach(function(r){
+    if (r.status !== 'fulfilled') return;
+    var code = extractCode(r.value.text);
+    if (!code) return;
+    if (checkCode(code).ok && (!best || code.length > best.code.length)) {
+      best = { code: code, provider: r.value.provider, model: r.value.model };
+    }
+  });
+  if (best) {
+    addSystem('⚡ وضع الوحش: اخترت أكمل كود من المسارين (' + best.provider + ').', '');
+    return best;
+  }
+  addSystem('⚠️ وضع الوحش: لم يُرجع أي مسار كودًا مكتملًا — أعود للمسار العادي مع الإكمال.', '');
+  return getStepCode('developer', prompt, label);
+}
+
+/* ---------- المعاينة ---------- */
+/* سبب الفراغ: كان setPreview يعيّن srcdoc والإطار ما زال مخفيًا (display:none)،
+   وChrome لا يبدأ تحميل srcdoc لإطار غير معروض، فيبقى عن about:blank الأبيض حتى بعد إظهاره.
+   الإصلاح: نُظهر الإطار أولًا، ثم نحمّل الكود عبر blob URL (نفس آلية «فتح في تبويب جديد» التي تعمل)،
+   مع بقاء sandbox="allow-scripts" حتى يظل الكود المولَّد معزولًا عن localStorage والمفاتيح. */
+var previewBlobUrl = '';
+var previewSeq = 0;
+function setPreview(code){
+  currentCode = code;
+  var frame = $('preview');
+  frame.hidden = false;
+  $('previewEmpty').hidden = true;
+  if (previewBlobUrl) { try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {} previewBlobUrl = ''; }
+  if (window.URL && URL.createObjectURL) {
+    previewBlobUrl = URL.createObjectURL(new Blob([code], { type: 'text/html;charset=utf-8' }));
+    var url = previewBlobUrl;
+    var seq = ++previewSeq;
+    var apply = function(){ if (seq === previewSeq) frame.src = url; };
+    if (window.requestAnimationFrame) requestAnimationFrame(apply); else apply();
+  } else {
+    frame.srcdoc = code; /* احتياطي لبيئات بلا createObjectURL */
+  }
+}
+function clearPreview(){
+  currentCode = '';
+  if (previewBlobUrl) { try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {} previewBlobUrl = ''; }
+  previewSeq++;
+  var frame = $('preview');
+  frame.removeAttribute('src');
+  frame.hidden = true;
+  $('previewEmpty').hidden = false;
+}
+
+/* هل خطة المعماري تقول إن التطبيق يحتاج بيانات؟ يعتمد أولًا على سطر «يحتاج بيانات: نعم/لا»
+   الذي يُطلب من المعماري كتابته، وإن لم يكتبه نلجأ إلى كلمات مفتاحية في الخطة. */
+function planNeedsData(planText){
+  if (/يحتاج بيانات:\s*نعم/.test(planText)) return true;
+  if (/يحتاج بيانات:\s*لا/.test(planText)) return false;
+  return /(سلة|حساب|تسجيل|حفظ|localStorage|مستخدم|قاعدة بيانات|طلبات|مفضلة|تعليقات|منتجات)/.test(planText);
+}
+
+/* ---------- خط أنابيب الوكلاء ---------- */
+async function buildApp(userPrompt){
+  if (building) return;
+  if (!userPrompt || !userPrompt.trim()) { addSystem('اكتب فكرة التطبيق أولًا.', 'err'); return; }
+  building = true;
+  $('buildBtn').disabled = true;
+  $('demoBtn').disabled = true;
+  currentName = userPrompt.trim().slice(0, 40);
+  var order = activeOrder();
+  var has = function(k){ return order.indexOf(k) !== -1; };
+  addSystem('🚀 بدأ الجيش بناء: «' + currentName + '» — ' + (has('dataEngineer') ? 'الفريق الكامل (8 وكلاء)' : 'الفريق الخفيف (5 وكلاء)'));
+
+  try {
+    /* 1 — المعماري: الخطة */
+    setProgress(5, '🏛️ المعماري يخطط…');
+    showTyping('architect');
+    var plan = await withRetry(function(){
+      return callModel('أنت المعماري في فريق بناء تطبيقات. المستخدم يريد: ' + userPrompt +
+        '\n\nضع خطة بناء مختصرة وواضحة بالعربية: اسم التطبيق، أقسامه، ميزاته الرئيسية، وخطوات التنفيذ. لا تكتب أي كود.' +
+        '\n\nوفي نهاية الخطة اكتب سطرًا واحدًا بالضبط: «يحتاج بيانات: نعم» إن كان التطبيق يحتاج حالة أو بيانات محفوظة (سلة تسوق، حسابات، عناصر محفوظة، طلبات) أو «يحتاج بيانات: لا» إن كان تطبيقًا ثابتًا بلا حالة محفوظة.', resolveAgentModel('architect'));
+    }, 'التخطيط');
+    hideTyping();
+    addAgentMsg('architect', plan.text, plan.provider, plan.model);
+    setProgress(12, 'اكتملت الخطة');
+
+    /* 2 — مهندس البيانات (الفريق الكامل فقط، وعند الحاجة فقط) */
+    var prev = 'architect';
+    var dataNotes = '';
+    if (has('dataEngineer')) {
+      if (planNeedsData(plan.text)) {
+        addHandoff(prev, 'dataEngineer'); prev = 'dataEngineer';
+        setProgress(16, '🗄️ مهندس البيانات يصمّم نموذج البيانات…');
+        showTyping('dataEngineer');
+        var data = await withRetry(function(){
+          return callModel('أنت مهندس البيانات في فريق بناء تطبيقات. هذه خطة المعماري:\n' + plan.text +
+            '\n\nطلب المستخدم: ' + userPrompt +
+            '\n\nصمّم نموذج البيانات للتطبيق باختصار بالعربية: الكيانات (مثل منتج، عنصر سلة، طلب)، حقول كل كيان، مفاتيح localStorage المقترحة، وكيف تُحفظ البيانات وتُسترجع وتُحدَّث. لا تكتب كودًا كاملًا — ملخص تصميم فقط.', resolveAgentModel('dataEngineer'));
+        }, 'تصميم البيانات');
+        hideTyping();
+        dataNotes = data.text;
+        addAgentMsg('dataEngineer', dataNotes, data.provider, data.model);
+        setProgress(20, 'اكتمل نموذج البيانات');
+      } else {
+        addSystem('⏭️ تخطّى مهندس البيانات — الخطة تقول إن التطبيق لا يحتاج حالة أو بيانات محفوظة.', '');
+      }
+    }
+
+    /* 3 — المطوّر: الكود الكامل */
+    addHandoff(prev, 'developer'); prev = 'developer';
+    setProgress(24, '💻 المطوّر يكتب الكود…');
+    showTyping('developer');
+    var dev = await getDeveloperCode(
+      'أنت المطوّر في فريق بناء تطبيقات. هذه خطة المعماري:\n' + plan.text +
+      (dataNotes ? '\n\nملاحظات مهندس البيانات عن نموذج البيانات — التزم بها:\n' + dataNotes : '') +
+      '\n\nطلب المستخدم: ' + userPrompt +
+      '\n\nابنِ التطبيق كاملًا في ملف HTML واحد مكتفٍ ذاتيًا (CSS وJavaScript داخل الملف، بدون أي روابط خارجية). واجهة عربية RTL، تصميم داكن عصري، متجاوب مع الهاتف. الكود يجب أن يكون مضغوطًا ومكتملًا: اختصر قدر الإمكان واستهدف أقل من 200 سطر، لا تضف أقسامًا أو ميزات غير مطلوبة، واكتب CSS موجزًا بدون تكرار. أخرج الكود الكامل فقط داخل ```html ... ``` ولا تكتب أي شيء خارج السياج، ويجب أن ينتهي الملف بـ </html> — لا تقطع الكود في المنتصف أبدًا.', 'كتابة الكود');
+    hideTyping();
+    var code = dev.code;
+    setPreview(code);
+    addAgentMsg('developer', 'كتبت الكود الكامل للتطبيق (' + code.split('\n').length + ' سطر) — تظهر معاينته بالأسفل.', dev.provider, dev.model, code);
+    setProgress(38, 'اكتمل الكود الأولي');
+
+    /* 4 — المصمّم: تحسين التصميم */
+    if (has('designer')) {
+    addHandoff(prev, 'designer'); prev = 'designer';
+    setProgress(44, '🎨 المصمّم يحسّن التصميم…');
+    showTyping('designer');
+    var des = null;
+    var polished = '';
+    try {
+      des = await getStepCode('designer',
+        'أنت المصمّم في فريق بناء تطبيقات. هذا هو كود التطبيق:\n```html\n' + code + '\n```' +
+        '\n\nحسّن التصميم والواجهة فقط (ألوان، تباعد، أزرار، خطوط، تجاوب الهاتف) دون تغيير الوظائف. أخرج الملف الكامل المحسّن داخل ```html ... ``` فقط. اجعل الكود مضغوطًا ومكتملًا (أقل من 200 سطر): CSS موجز بدون تكرار، ولا تضف ميزات جديدة، ويجب أن ينتهي بـ </html> — لا تقطع الكود في المنتصف أبدًا.', 'تحسين التصميم');
+      polished = des.code;
+    } catch (e) {
+      /* فشلت خطوة التحسين (كود ناقص أو بلا كود) — أبقِ النسخة السابقة السليمة وتابع البناء بدل هدمه */
+      addSystem('⚠️ تعذّر تحسين التصميم (' + e.message + ') — أبقيت النسخة السابقة السليمة.', '');
+    }
+    hideTyping();
+    if (polished) {
+      code = polished; setPreview(code);
+      addAgentMsg('designer', 'حسّنت التصميم والواجهة.', des.provider, des.model, polished);
+    }
+    setProgress(54, 'اكتمل التصميم');
+    }
+
+    /* 5 — حارس الأمان: تدقيق الثغرات (الفريق الكامل فقط) */
+    if (has('security')) {
+      addHandoff(prev, 'security'); prev = 'security';
+      setProgress(58, '🛡️ حارس الأمان يراجع الثغرات…');
+      showTyping('security');
+      var sec = null;
+      var secCode = '';
+      try {
+        sec = await getStepCode('security',
+          'أنت حارس الأمان في فريق بناء تطبيقات. راجع هذا الكود بحثًا عن ثغرات أمنية: حقن XSS عبر innerHTML مع مدخلات المستخدم، استخدام eval() أو Function()، روابط target="_blank" بلا rel="noopener"، وتخزين بيانات حساسة في localStorage. أصلح ما تجده وأخرج الملف الكامل المصحّح داخل ```html ... ``` فقط، مضغوطًا ومكتملًا (أقل من 200 سطر) وينتهي بـ </html> — لا تقطع الكود في المنتصف أبدًا. وإن لم تجد ثغرات أعد الكود كما هو دون تغيير.\n```html\n' + code + '\n```', 'مراجعة الأمان');
+        secCode = sec.code;
+      } catch (e) {
+        /* فشلت مراجعة الأمان — أبقِ النسخة السابقة السليمة وتابع البناء بدل هدمه */
+        addSystem('⚠️ تعذّرت مراجعة الأمان (' + e.message + ') — أبقيت النسخة السابقة السليمة.', '');
+      }
+      hideTyping();
+      if (secCode) {
+        code = secCode; setPreview(code);
+        addAgentMsg('security', 'راجعت الكود أمنيًا وأصلحت ما وجدته من ثغرات.', sec.provider, sec.model, secCode);
+      }
+      setProgress(66, 'اكتملت مراجعة الأمان');
+    }
+
+    /* 6 — مهندس الأداء: إزالة الكود الميت وضغط CSS (الفريق الكامل فقط) */
+    if (has('performance')) {
+      addHandoff(prev, 'performance'); prev = 'performance';
+      setProgress(70, '⚡ مهندس الأداء يسرّع التطبيق…');
+      showTyping('performance');
+      var perf = null;
+      var perfCode = '';
+      try {
+        perf = await getStepCode('performance',
+          'أنت مهندس الأداء في فريق بناء تطبيقات. هذا هو كود التطبيق:\n```html\n' + code + '\n```' +
+          '\n\nحسّن الأداء فقط: احذف الكود وCSS الميت غير المستخدم، اضغط CSS واختصره، وقلّل إعادة رسم الصفحة — دون تغيير الوظائف أو التصميم. أخرج الملف الكامل المحسّن داخل ```html ... ``` فقط، مضغوطًا ومكتملًا (أقل من 200 سطر) وينتهي بـ </html> — لا تقطع الكود في المنتصف أبدًا.', 'تحسين الأداء');
+        perfCode = perf.code;
+      } catch (e) {
+        /* فشل تحسين الأداء — أبقِ النسخة السابقة السليمة وتابع البناء بدل هدمه */
+        addSystem('⚠️ تعذّر تحسين الأداء (' + e.message + ') — أبقيت النسخة السابقة السليمة.', '');
+      }
+      hideTyping();
+      if (perfCode) {
+        code = perfCode; setPreview(code);
+        addAgentMsg('performance', 'حذفت الكود الميت وضغطت CSS وسرّعت العرض.', perf.provider, perf.model, perfCode);
+      }
+      setProgress(76, 'اكتمل تحسين الأداء');
+    }
+
+    /* 7 — المختبر: البحث عن الأخطاء */
+    addHandoff(prev, 'tester'); prev = 'tester';
+    setProgress(80, '🧪 المختبر يفحص الأخطاء…');
+    showTyping('tester');
+    var test = await withRetry(function(){
+      return callModel('أنت المختبر في فريق بناء تطبيقات. راجع هذا الكود وابحث عن الأخطاء (JavaScript، روابط مكسورة، عناصر ناقصة، مشاكل الهاتف):\n```html\n' + code + '\n```' +
+        '\n\nاكتب قائمة مرقّمة بالأخطاء وكيفية إصلاح كل منها. إن لم تجد أخطاء فقل: لا توجد أخطاء. لا تكتب كودًا كاملًا.', resolveAgentModel('tester'));
+    }, 'الاختبار');
+    hideTyping();
+    addAgentMsg('tester', test.text, test.provider, test.model);
+    setProgress(86, 'اكتمل الفحص');
+
+    /* 8 — الإصلاح الذاتي: جولة إصلاح واحدة من المطوّر ثم إعادة فحص واحدة */
+    if (test.text.indexOf('لا توجد أخطاء') === -1) {
+      addHandoff('tester', 'developer');
+      setProgress(88, '🔧 المطوّر يصلح الأخطاء تلقائيًا…');
+      showTyping('developer');
+      var fixed = null;
+      try {
+        fixed = await getStepCode('developer',
+          'أنت المطوّر في فريق بناء تطبيقات. المختبر وجد هذه الأخطاء في الكود:\n' + test.text +
+          '\n\nالكود الحالي:\n```html\n' + code + '\n```' +
+          '\n\nأصلح كل الأخطاء المذكورة فقط، دون إضافة ميزات جديدة، وأخرج الملف الكامل المصحّح داخل ```html ... ``` فقط. اجعل الكود مضغوطًا ومكتملًا (أقل من 200 سطر) وينتهي بـ </html> — لا تقطع الكود في المنتصف أبدًا.', 'إصلاح الأخطاء');
+      } catch (e) {
+        /* فشل الإصلاح التلقائي — أبقِ النسخة السابقة السليمة وتابع إلى المراجعة */
+        addSystem('⚠️ تعذّر الإصلاح التلقائي (' + e.message + ') — أبقيت النسخة السابقة السليمة.', '');
+      }
+      hideTyping();
+      if (fixed) {
+        code = fixed.code; setPreview(code);
+        addAgentMsg('developer', 'أصلحت الأخطاء التي وجدها المختبر — هذه النسخة المصحّحة.', fixed.provider, fixed.model, fixed.code);
+        /* إعادة فحص واحدة للنسخة المصحّحة */
+        addHandoff('developer', 'tester');
+        setProgress(90, '🧪 المختبر يعيد الفحص…');
+        showTyping('tester');
+        try {
+          var retest = await withRetry(function(){
+            return callModel('أنت المختبر في فريق بناء تطبيقات. أُصلحت الأخطاء السابقة — راجع هذا الكود مجددًا وابحث عن أي أخطاء متبقية (JavaScript، روابط مكسورة، عناصر ناقصة، مشاكل الهاتف):\n```html\n' + code + '\n```' +
+              '\n\nاكتب قائمة مرقّمة بالأخطاء المتبقية وكيفية إصلاح كل منها. إن لم تجد أخطاء فقل: لا توجد أخطاء. لا تكتب كودًا كاملًا.', resolveAgentModel('tester'));
+          }, 'إعادة الاختبار');
+          test = retest;
+          addAgentMsg('tester', test.text, test.provider, test.model);
+        } catch (e) {
+          addSystem('⚠️ تعذّرت إعادة الفحص (' + e.message + ') — أبقيت نتيجة الفحص السابقة.', '');
+        }
+        hideTyping();
+      }
+      setProgress(92, 'اكتمل الإصلاح الذاتي');
+    }
+
+    /* 9 — المراجع: الإصلاحات النهائية */
+    addHandoff(prev, 'reviewer');
+    setProgress(94, '✅ المراجع يطبّق الإصلاحات…');
+    showTyping('reviewer');
+    var rev = null;
+    var finalCode = '';
+    try {
+      rev = await getStepCode('reviewer',
+        'أنت المراجع في فريق بناء تطبيقات. هذا هو الكود:\n```html\n' + code + '\n```' +
+        '\n\nملاحظات المختبر:\n' + test.text +
+        '\n\nطبّق كل الإصلاحات المطلوبة وأخرج الملف النهائي الكامل داخل ```html ... ``` فقط. لا تضف ميزات جديدة ولا تشرح؛ اجعل الكود مضغوطًا ومكتملًا (أقل من 200 سطر) وينتهي بـ </html> — لا تقطع الكود في المنتصف أبدًا.', 'المراجعة النهائية');
+      finalCode = rev.code;
+    } catch (e) {
+      /* فشلت المراجعة (كود ناقص أو بلا كود) — أبقِ النسخة السابقة السليمة بدل عرض كود مكسور */
+      addSystem('⚠️ تعذّرت المراجعة النهائية (' + e.message + ') — أبقيت النسخة السابقة السليمة.', '');
+    }
+    hideTyping();
+    if (finalCode) {
+      code = finalCode; setPreview(code);
+      addAgentMsg('reviewer', 'راجعت الكود وطبّقت الإصلاحات — النسخة النهائية جاهزة في المعاينة.', rev.provider, rev.model, finalCode);
+    }
+    setProgress(100, '✅ اكتمل البناء');
+    addSystem('✅ اكتمل التطبيق — عاينه بالأسفل، نزّله أو احفظه.', 'ok');
+    autoSaveProject(currentName, code);
+  } catch (e) {
+    hideTyping();
+    addSystem('❌ توقف البناء: ' + e.message, 'err');
+    setProgress(0, 'توقف البناء — جرّب مرة أخرى');
+  } finally {
+    /* مؤشر «يكتب…» يجب أن يختفي مهما كانت نهاية البناء: نجاحًا أو فشلًا أو خطأ غير متوقع */
+    hideTyping();
+    building = false;
+    $('buildBtn').disabled = false;
+    $('demoBtn').disabled = false;
+  }
+}
+
+/* ---------- المشاريع المحفوظة ---------- */
+function loadProjects(){
+  try { return JSON.parse(localStorage.getItem(LS_PROJECTS) || '[]'); } catch (e) { return []; }
+}
+function storeProjects(list){
+  try { localStorage.setItem(LS_PROJECTS, JSON.stringify(list)); } catch (e) {}
+}
+function autoSaveProject(name, code){
+  if (!code) return;
+  var list = loadProjects();
+  list = list.filter(function(p){ return p.name !== name; });
+  list.unshift({ name: name, code: code, date: new Date().toISOString() });
+  storeProjects(list.slice(0, 30));
+  renderProjects();
+}
+function renderProjects(){
+  var list = loadProjects();
+  var ul = $('projectsList');
+  ul.innerHTML = '';
+  $('noProjects').hidden = list.length > 0;
+  list.forEach(function(p, idx){
+    var li = document.createElement('li');
+    var name = document.createElement('span');
+    name.className = 'pname';
+    name.textContent = p.name;
+    var date = document.createElement('span');
+    date.className = 'pdate';
+    date.textContent = new Date(p.date).toLocaleDateString('ar-EG');
+    var open = document.createElement('button');
+    open.className = 'btn mini';
+    open.textContent = 'فتح';
+    open.onclick = function(){
+      currentCode = p.code;
+      currentName = p.name;
+      setPreview(p.code);
+      addSystem('📂 فُتح المشروع «' + p.name + '» في المعاينة.', '');
+      setProgress(100, '✅ معاينة مشروع محفوظ');
+    };
+    var del = document.createElement('button');
+    del.className = 'btn mini ghost';
+    del.textContent = '🗑️';
+    del.onclick = function(){
+      var l = loadProjects();
+      l.splice(idx, 1);
+      storeProjects(l);
+      renderProjects();
+    };
+    li.appendChild(name);
+    li.appendChild(date);
+    li.appendChild(open);
+    li.appendChild(del);
+    ul.appendChild(li);
+  });
+}
+
+/* ---------- الربط ---------- */
+function downloadCurrent(){
+  if (!currentCode) { addSystem('لا يوجد كود لتنزيله بعد.', 'err'); return; }
+  var blob = new Blob([currentCode], { type: 'text/html;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (currentName || 'gemini-army-app').replace(/[\\/:*?"<>|]/g, '-') + '.html';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function copyCurrent(){
+  if (!currentCode) { addSystem('لا يوجد كود لنسخه بعد.', 'err'); return; }
+  function done(){ addSystem('📋 نُسخ الكود إلى الحافظة.', 'ok'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(currentCode).then(done, function(){ fallbackCopy(); });
+  } else { fallbackCopy(); }
+  function fallbackCopy(){
+    var ta = document.createElement('textarea');
+    ta.value = currentCode;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { addSystem('تعذّر النسخ — انسخ من المعاينة.', 'err'); }
+    ta.remove();
+  }
+}
+function openCurrent(){
+  if (!currentCode) { addSystem('لا يوجد كود لفتحه بعد.', 'err'); return; }
+  var blob = new Blob([currentCode], { type: 'text/html;charset=utf-8' });
+  window.open(URL.createObjectURL(blob), '_blank');
+}
+
+function activeOrder(){
+  return settings.teamSize === 'light' ? AGENT_ORDER_LIGHT : AGENT_ORDER_FULL;
+}
+function renderLegend(){
+  var legend = $('agentsLegend');
+  legend.innerHTML = '';
+  activeOrder().forEach(function(k){
+    var a = AGENTS[k];
+    var card = document.createElement('div');
+    card.className = 'agent-card';
+    card.style.borderRight = '3px solid ' + a.color;
+    card.innerHTML = '<b>' + a.icon + ' ' + a.name + '</b><span>' + a.role + ' — ' + resolveAgentModel(k) + '</span>';
+    legend.appendChild(card);
+  });
+  var sub = $('teamSubtitle');
+  if (sub) sub.textContent = 'فريق من ' + activeOrder().length + ' وكلاء ذكاء اصطناعي يبني تطبيقك كاملًا من جملة واحدة';
+}
+
+/* لوحة وضع الإله: قائمة منسدلة لتجاوز موديل كل وكيل + الحرارة + حد الرموز + التعليمات العامة + الوحش */
+function renderGodPanel(){
+  var wrap = $('godOverrides');
+  wrap.innerHTML = '';
+  AGENT_ORDER_FULL.forEach(function(k){
+    var a = AGENTS[k];
+    var row = document.createElement('div');
+    row.className = 'god-row';
+    var name = document.createElement('span');
+    name.className = 'gname';
+    name.textContent = a.icon + ' ' + a.name;
+    var sel = document.createElement('select');
+    sel.setAttribute('data-agent', k);
+    var opts = [['', 'تلقائي (' + a.model + ')']].concat(GOD_MODELS.map(function(m){ return [m, m]; }));
+    opts.forEach(function(o){
+      var op = document.createElement('option');
+      op.value = o[0];
+      op.textContent = o[1];
+      sel.appendChild(op);
+    });
+    sel.value = (god.overrides && god.overrides[k]) || '';
+    sel.addEventListener('change', function(){
+      if (!god.overrides) god.overrides = {};
+      if (sel.value) god.overrides[k] = sel.value; else delete god.overrides[k];
+      saveGodSettings();
+      renderLegend();
+    });
+    row.appendChild(name);
+    row.appendChild(sel);
+    wrap.appendChild(row);
+  });
+  $('godTemp').value = god.temperature;
+  $('tempValue').textContent = String(god.temperature);
+  $('godMaxTokens').value = god.maxTokens > 0 ? String(godMaxTokens) : '';
+  $('godInstructions').value = god.globalInstructions || '';
+  $('godBeast').checked = !!god.beast;
+}
+function toggleGodPanel(){
+  var p = $('godPanel');
+  p.hidden = !p.hidden;
+  if (!p.hidden) renderGodPanel();
+}
+
+function init(){
+  loadSettings();
+  loadGodSettings();
+  updateStatusBar();
+  renderLegend();
+  renderProjects();
+  addSystem('👋 أهلًا بك في جيش Gemini — اكتب فكرة التطبيق وسيبنيه الفريق كاملًا: تخطيط، بيانات، كود، تصميم، أمان، أداء، اختبار مع إصلاح تلقائي، ومراجعة. يعمل بدون مفتاح عبر المسارات المجانية، وبمفتاح Gemini المجاني يصبح أقوى.', '');
+
+  $('buildBtn').onclick = function(){ buildApp($('promptInput').value); };
+  $('demoBtn').onclick = function(){
+    var demo = 'ابنِ تطبيق مقهى عربي صغير: قائمة منتجات (قهوة عربية، شاي بالنعناع، كرواسون، كيك) مع الأسعار، وسلة تسوق تضيف المنتجات وتحسب المجموع، وزر تأكيد الطلب يظهر رسالة نجاح.';
+    $('promptInput').value = demo;
+    buildApp(demo);
+  };
+  $('downloadBtn').onclick = downloadCurrent;
+  $('copyBtn').onclick = copyCurrent;
+  $('openBtn').onclick = openCurrent;
+  $('saveBtn').onclick = function(){
+    if (!currentCode) { addSystem('لا يوجد كود لحفظه بعد.', 'err'); return; }
+    autoSaveProject(currentName || 'تطبيق بدون اسم', currentCode);
+    addSystem('💾 حُفظ المشروع «' + (currentName || 'تطبيق بدون اسم') + '».', 'ok');
+  };
+  $('newBtn').onclick = function(){
+    if (building) return;
+    $('chat').innerHTML = '';
+    $('promptInput').value = '';
+    clearPreview();
+    setProgress(0, 'جاهز — اكتب فكرة التطبيق واضغط «ابنِ التطبيق»');
+    addSystem('🆕 مشروع جديد — اكتب فكرة التطبيق.', '');
+  };
+  $('settingsToggle').onclick = function(){
+    var p = $('settingsPanel');
+    p.hidden = !p.hidden;
+    if (!p.hidden) {
+      $('geminiKeyInput').value = settings.geminiKey;
+      $('groqKeyInput').value = settings.groqKey;
+    }
+  };
+  $('saveSettingsBtn').onclick = function(){
+    settings.geminiKey = $('geminiKeyInput').value.trim();
+    settings.groqKey = $('groqKeyInput').value.trim();
+    saveSettings();
+    updateStatusBar();
+    addSystem(settings.geminiKey ? '💾 حُفظ مفتاح Gemini (معروض مقنّعًا فقط).' : '💾 حُفظت الإعدادات — يعمل بدون مفتاح عبر المسارات المجانية.', 'ok');
+  };
+  $('clearKeysBtn').onclick = function(){
+    settings.geminiKey = '';
+    settings.groqKey = '';
+    saveSettings();
+    $('geminiKeyInput').value = '';
+    $('groqKeyInput').value = '';
+    updateStatusBar();
+    addSystem('🗑️ مُسحت المفاتيح.', '');
+  };
+  /* حجم الفريق: خفيف (5) أو كامل (8) — يُحفَظ في الإعدادات */
+  document.querySelectorAll('input[name="teamSize"]').forEach(function(r){
+    r.checked = (r.value === (settings.teamSize || 'full'));
+    r.addEventListener('change', function(){
+      if (r.checked) { settings.teamSize = r.value; saveSettings(); renderLegend(); }
+    });
+  });
+  /* القوالب الجاهزة: تملأ الوصف وتبدأ البناء فورًا */
+  document.querySelectorAll('#templatesRow [data-template]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var brief = TEMPLATES[btn.getAttribute('data-template')];
+      if (!brief) return;
+      $('promptInput').value = brief;
+      buildApp(brief);
+    });
+  });
+  /* وضع الإله: ثلاث نقرات سريعة على العنوان، أو زر ⚡ في الإعدادات */
+  var titleClicks = 0;
+  var titleTimer = null;
+  $('appTitle').addEventListener('click', function(){
+    titleClicks++;
+    if (titleClicks >= 3) {
+      titleClicks = 0;
+      clearTimeout(titleTimer);
+      toggleGodPanel();
+      return;
+    }
+    clearTimeout(titleTimer);
+    titleTimer = setTimeout(function(){ titleClicks = 0; }, 600);
+  });
+  $('godModeBtn').onclick = function(){ toggleGodPanel(); };
+  $('godCloseBtn').onclick = function(){ $('godPanel').hidden = true; };
+  $('godTemp').addEventListener('input', function(){
+    god.temperature = parseFloat($('godTemp').value);
+    $('tempValue').textContent = $('godTemp').value;
+    saveGodSettings();
+  });
+  $('godMaxTokens').addEventListener('input', function(){
+    var v = parseInt($('godMaxTokens').value, 10);
+    god.maxTokens = (isNaN(v) || v < 0) ? 0 : v;
+    saveGodSettings();
+  });
+  $('godInstructions').addEventListener('input', function(){
+    god.globalInstructions = $('godInstructions').value;
+    saveGodSettings();
+  });
+  $('godBeast').addEventListener('change', function(){
+    god.beast = $('godBeast').checked;
+    saveGodSettings();
+  });
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
